@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+  </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>京橋⇔桂川 通勤ルート</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef2f5;
+        --surface: #ffffff;
+        --surface2: #f6f8fa;
+        --ink: #15212e;
+        --muted: #5a6d7e;
+        --line: #d8e1e9;
+        --jr: #0068b7;
+        --jr-dark: #004f8a;
+        --loop: #d8441c;
+        --rapid: #e8590c;
+        --rapid-bg: #fff1e6;
+        --local-bg: #edf1f4;
+        --hero-bg: #0b3556;
+        --hero-ink: #ffffff;
+        --hero-sub: #bcd7ee;
+        --pill: #ffb020;
+        --pill-ink: #231a00;
+        --ok: #0d7a4f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d141c;
+          --surface: #17222e;
+          --surface2: #1d2a38;
+          --ink: #edf3f8;
+          --muted: #9db1c2;
+          --line: #2b3c4d;
+          --jr: #4db2f0;
+          --jr-dark: #8ecdf7;
+          --loop: #ff7a59;
+          --rapid: #ffa25e;
+          --rapid-bg: #3d2716;
+          --local-bg: #26313d;
+          --hero-bg: #123f66;
+          --hero-ink: #ffffff;
+          --hero-sub: #bcd7ee;
+          --pill: #ffb020;
+          --pill-ink: #231a00;
+          --ok: #4cc38a;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button { font-family: inherit; cursor: pointer; min-height: 44px; }
+      .tnum { font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+
+      /* ---------- app layout ---------- */
+      .wrap { max-width: 680px; margin: 0 auto; padding: 18px 16px 40px; }
+      .nowline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 2px 2px 14px; }
+      .nowtime { font-size: 40px; font-weight: 900; line-height: 1; }
+      .nowdate { font-size: 15px; font-weight: 700; color: var(--muted); }
+      .dayauto { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--jr-dark); background: var(--local-bg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; }
+
+      .dirtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+      .dirtab {
+        border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 14px; padding: 10px 8px; font-size: 16.5px; font-weight: 900; line-height: 1.25;
+      }
+      .dirtab small { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+      .dirtab[aria-selected="true"] { border-color: var(--jr); background: var(--jr); color: #fff; }
+      .dirtab[aria-selected="true"] small { color: #cfe8fa; }
+
+      .dayseg { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+      .dayseg .seg { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+      .dayseg .seg button {
+        border: 0; background: transparent; color: var(--muted); border-radius: 999px;
+        padding: 6px 14px; font-size: 13.5px; font-weight: 700; min-height: 36px;
+      }
+      .dayseg .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+      .daynote { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+      /* ---------- journey cards ---------- */
+      .cards { display: flex; flex-direction: column; gap: 10px; }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+      .card.hero { background: var(--hero-bg); color: var(--hero-ink); border-color: transparent; padding: 18px; }
+      .card .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .card .label { font-size: 12px; font-weight: 900; letter-spacing: .08em; opacity: .85; }
+      .nextday { font-size: 11.5px; font-weight: 900; background: var(--pill); color: var(--pill-ink); border-radius: 6px; padding: 2px 7px; }
+      .countdown { margin-left: auto; font-weight: 900; font-size: 15px; background: var(--pill); color: var(--pill-ink); border-radius: 999px; padding: 6px 13px; }
+      .card .route { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+      .bigtime { font-size: 34px; font-weight: 900; line-height: 1.05; }
+      .card:not(.hero) .bigtime { font-size: 25px; }
+      .station { font-size: 17px; font-weight: 900; }
+      .arrow { color: var(--muted); font-weight: 700; }
+      .card.hero .arrow { color: var(--hero-sub); }
+      .arrtime { font-size: 22px; font-weight: 900; }
+      .card:not(.hero) .arrtime { font-size: 19px; }
+      .timeline { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+      .card.hero .timeline { border-top-color: rgba(255,255,255,.35); }
+      .tl-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .tl-time { font-weight: 900; min-width: 52px; }
+      .tl-st { font-weight: 700; }
+      .tl-line { color: var(--muted); font-size: 12.5px; }
+      .card.hero .tl-line { color: var(--hero-sub); }
+      .badge { font-size: 11.5px; font-weight: 900; border-radius: 6px; padding: 2px 7px; }
+      .badge.rapid { background: var(--rapid-bg); color: var(--rapid); }
+      .badge.local { background: var(--local-bg); color: var(--muted); }
+      .card.hero .badge.local { background: rgba(255,255,255,.18); color: #eaf3fb; }
+      .meta { margin-top: 10px; font-size: 12.5px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+      .card.hero .meta { color: var(--hero-sub); }
+      .meta b { color: inherit; }
+
+      .statusline { margin: 14px 2px 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+      .statusline a { color: var(--jr); font-weight: 700; }
+      .jr-link {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 13px 16px; text-decoration: none; color: var(--ink); font-weight: 900; font-size: 15px; min-height: 52px;
+      }
+      .jr-link span { font-size: 12.5px; color: var(--muted); font-weight: 500; display: block; margin-top: 2px; }
+      .jr-link .chev { color: var(--jr); font-size: 20px; }
+
+      /* ---------- timetable ---------- */
+      .tt-head { margin: 26px 2px 10px; font-size: 17px; font-weight: 900; }
+      details.tt { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; overflow: hidden; }
+      details.tt summary { padding: 13px 16px; font-weight: 900; font-size: 14.5px; cursor: pointer; min-height: 48px; display: flex; align-items: center; gap: 8px; list-style: none; }
+      details.tt summary::-webkit-details-marker { display: none; }
+      details.tt summary .cnt { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 700; }
+      .tt-body { padding: 2px 16px 14px; }
+      .tt-row { display: flex; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); align-items: baseline; }
+      .tt-hour { flex: 0 0 44px; font-weight: 900; font-size: 14px; color: var(--jr-dark); }
+      .tt-mins { display: flex; flex-wrap: wrap; gap: 3px 9px; font-size: 14px; }
+      .tt-mins .m { font-variant-numeric: tabular-nums; }
+      .tt-mins .m.rapid { color: var(--rapid); font-weight: 900; }
+      .tt-legend { font-size: 12px; color: var(--muted); padding: 8px 2px 0; }
+      .tt-legend .rapid { color: var(--rapid); font-weight: 900; }
+
+      footer { margin-top: 26px; font-size: 12px; color: var(--muted); line-height: 1.8; border-top: 1px solid var(--line); padding-top: 14px; }
+      footer a { color: var(--jr); }
+
+      /* ---------- widget ---------- */
+      #widget-view { display: none; }
+      html[data-hatch-view="widget"] #app-view { display: none; }
+      html[data-hatch-view="widget"] #widget-view {
+        display: flex; flex-direction: column; justify-content: center; gap: 5px;
+        width: 100vw; height: 100vh; padding: 8px 12px; overflow: hidden;
+      }
+      .w-title { font-size: 11px; font-weight: 900; color: var(--muted); letter-spacing: .06em; line-height: 1.3; }
+      .w-row { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; }
+      .w-dir { font-size: 11px; font-weight: 900; color: var(--jr-dark); line-height: 1.3; }
+      .w-main { font-size: 18px; font-weight: 900; line-height: 1.25; white-space: nowrap; }
+      .w-sub { font-size: 11.5px; color: var(--muted); font-weight: 700; line-height: 1.3; }
+      html[data-hatch-size="small"] .w-main, html[data-hatch-size="watch"] .w-main, html[data-hatch-size="watch_round"] .w-main { font-size: 13px; }
+      html[data-hatch-size="small"] .w-row, html[data-hatch-size="watch"] .w-row, html[data-hatch-size="watch_round"] .w-row { padding: 5px 8px; border-radius: 10px; }
+      html[data-hatch-size="small"] .w-sub, html[data-hatch-size="watch"] .w-sub, html[data-hatch-size="watch_round"] .w-sub { font-size: 10.5px; }
+      html[data-hatch-size="small"] .w-title, html[data-hatch-size="watch"] .w-title, html[data-hatch-size="watch_round"] .w-title { display: none; }
+      html[data-hatch-size="small"] #widget-view, html[data-hatch-size="watch"] #widget-view { padding: 6px 8px; gap: 4px; }
+      html[data-hatch-size="large"] .w-main { font-size: 23px; }
+      html[data-hatch-size="watch_round"] #widget-view { padding: 16px 18px; text-align: center; }
+      html[data-hatch-size="watch_round"] .w-main { font-size: 13px; }
+      html[data-hatch-size="watch_round"] .w-row { text-align: center; }
+    </style>
+  </head>
+  <body>
+    <main id="app-view">
+      <div class="wrap">
+        <div class="nowline">
+          <div class="nowtime tnum" id="nowTime">--:--</div>
+          <div class="nowdate" id="nowDate"></div>
+          <div class="dayauto" id="dayAuto"></div>
+        </div>
+
+        <div class="dirtabs" role="tablist" aria-label="方向">
+          <button class="dirtab" id="tabGo" role="tab" aria-selected="true">行き　京橋 → 桂川<small>大阪環状線 → JR京都線</small></button>
+          <button class="dirtab" id="tabBack" role="tab" aria-selected="false">帰り　桂川 → 京橋<small>JR京都線 → 大阪環状線</small></button>
+        </div>
+
+        <div class="dayseg">
+          <div class="seg" role="group" aria-label="ダイヤ切替">
+            <button id="segAuto" aria-pressed="true">自動</button>
+            <button id="segW" aria-pressed="false">平日</button>
+            <button id="segH" aria-pressed="false">土休日</button>
+          </div>
+          <div class="daynote">祝日は土休日ダイヤです</div>
+        </div>
+
+        <div class="cards" id="cards"></div>
+
+        <p class="statusline">大阪駅での乗り換えは5分を見込んでいます。新快速は桂川に停車しないため、このページの大阪⇔桂川の便はすべて桂川に停まる快速・普通だけです。</p>
+
+        <a class="jr-link" href="https://trafficinfo.westjr.co.jp/kinki.html?id=1" target="_blank" rel="noopener">
+          <div>JR西日本の運行情報（近畿エリア）<span>遅延・運休など、実際の運行状況はこちらで確認してください</span></div>
+          <div class="chev">›</div>
+        </a>
+
+        <h2 class="tt-head">時刻表（<span id="ttDayLabel">平日</span>）</h2>
+        <div id="ttList"></div>
+        <p class="tt-legend"><span class="rapid">色付き・太字</span> は快速です（大阪⇔桂川の区間のみ種別を表示）。</p>
+
+        <footer>
+          時刻の出典：Yahoo!路線情報の駅時刻表（「JR時刻表」令和8年12月号時点のダイヤ、2026年12月7日確認）。桂川→大阪の到着時刻の一部は所要時間からの目安です。実際の運行状況（遅延・運休）は<a href="https://trafficinfo.westjr.co.jp/kinki.html?id=1" target="_blank" rel="noopener">JR西日本の運行情報</a>で確認してください。ダイヤ改正の際は、このページの時刻も更新が必要です。
+        </footer>
+      </div>
+    </main>
+
+    <section id="widget-view" aria-label="次の電車">
+      <div class="w-title">京橋 ⇔ 桂川　次の電車</div>
+      <div class="w-row">
+        <div class="w-dir">行き　京橋 → 桂川</div>
+        <div class="w-main tnum" id="wGo">—</div>
+        <div class="w-sub" id="wGoSub"></div>
+      </div>
+      <div class="w-row">
+        <div class="w-dir">帰り　桂川 → 京橋</div>
+        <div class="w-main tnum" id="wBack">—</div>
+        <div class="w-sub" id="wBackSub"></div>
+      </div>
+    </section>
+<script>
+"use strict";
+/* ===== 時刻表データ（出典：Yahoo!路線情報／JR時刻表 令和8年12月号、2026-12-07確認） ===== */
+/* データ1：京橋発→大阪行き（大阪環状線内回り）発車時刻 */
+var D1W = ["4:49","5:04","5:14","5:24","5:30","5:36","5:49","5:55","5:59","6:08","6:14","6:18","6:22","6:29","6:36","6:44","6:49","6:53","6:57","7:01","7:06","7:13","7:19","7:23","7:26","7:30","7:34","7:38","7:42","7:46","7:50","7:54","7:58","8:02","8:06","8:10","8:14","8:15","8:17","8:21","8:24","8:28","8:31","8:35","8:38","8:42","8:46","8:50","8:53","8:57","9:00","9:04","9:07","9:11","9:14","9:19","9:25","9:29","9:33","9:37","9:41","9:45","9:49","9:53","9:56","10:00","10:05","10:10","10:15","10:20","10:25","10:30","10:35","10:40","10:45","10:50","10:55","11:00","11:05","11:10","11:15","11:20","11:25","11:30","11:35","11:40","11:45","11:50","11:55","12:00","12:05","12:10","12:15","12:20","12:25","12:30","12:35","12:40","12:45","12:50","12:55","13:00","13:05","13:10","13:15","13:20","13:25","13:30","13:35","13:40","13:45","13:50","13:55","14:00","14:05","14:10","14:15","14:20","14:25","14:30","14:35","14:40","14:45","14:50","14:55","15:00","15:05","15:10","15:15","15:20","15:25","15:30","15:35","15:40","15:45","15:50","15:55","15:59","16:03","16:07","16:10","16:14","16:18","16:22","16:25","16:29","16:33","16:37","16:40","16:44","16:48","16:52","16:55","16:59","17:03","17:07","17:10","17:14","17:18","17:22","17:25","17:29","17:33","17:37","17:40","17:44","17:48","17:52","17:55","17:59","18:03","18:07","18:10","18:14","18:18","18:22","18:25","18:29","18:33","18:37","18:40","18:44","18:48","18:52","18:55","18:59","19:03","19:07","19:10","19:14","19:18","19:22","19:25","19:29","19:33","19:37","19:40","19:44","19:48","19:52","19:56","19:59","20:03","20:07","20:11","20:15","20:19","20:24","20:29","20:34","20:39","20:44","20:49","20:54","20:59","21:04","21:09","21:15","21:22","21:29","21:34","21:40","21:46","21:54","21:59","22:04","22:10","22:15","22:21","22:28","22:35","22:39","22:46","22:52","23:04","23:12","23:17","23:25","23:29","23:34","23:41","23:50","0:03"];
+var D1H = ["4:49","5:04","5:14","5:24","5:36","5:49","5:58","6:03","6:08","6:15","6:22","6:32","6:37","6:42","6:51","6:55","7:01","7:05","7:10","7:15","7:18","7:23","7:29","7:35","7:41","7:46","7:51","7:55","7:58","8:03","8:07","8:12","8:15","8:19","8:22","8:27","8:30","8:34","8:38","8:41","8:45","8:49","8:53","8:57","9:01","9:04","9:08","9:11","9:15","9:19","9:22","9:26","9:30","9:34","9:38","9:42","9:45","9:48","9:53","9:56","10:00","10:05","10:10","10:15","10:20","10:26","10:30","10:35","10:41","10:45","10:50","10:55","11:00","11:05","11:10","11:15","11:20","11:25","11:30","11:35","11:40","11:45","11:50","11:55","12:00","12:05","12:10","12:15","12:20","12:25","12:30","12:35","12:40","12:45","12:50","12:55","13:00","13:05","13:10","13:15","13:20","13:25","13:30","13:35","13:40","13:45","13:50","13:55","14:00","14:05","14:10","14:15","14:20","14:25","14:30","14:35","14:40","14:45","14:50","14:55","15:00","15:05","15:10","15:15","15:20","15:25","15:30","15:35","15:40","15:45","15:50","15:55","15:59","16:03","16:07","16:10","16:14","16:18","16:22","16:25","16:29","16:33","16:37","16:40","16:44","16:48","16:52","16:55","16:59","17:03","17:07","17:10","17:14","17:18","17:22","17:25","17:29","17:33","17:37","17:40","17:44","17:48","17:52","17:55","17:59","18:03","18:07","18:10","18:14","18:18","18:22","18:25","18:29","18:33","18:37","18:40","18:44","18:48","18:52","18:55","18:59","19:03","19:07","19:10","19:14","19:18","19:22","19:25","19:29","19:33","19:37","19:40","19:44","19:48","19:52","19:55","19:59","20:03","20:07","20:10","20:14","20:18","20:22","20:25","20:29","20:33","20:37","20:40","20:44","20:48","20:52","20:55","20:59","21:03","21:07","21:10","21:15","21:20","21:24","21:29","21:34","21:40","21:46","21:54","22:00","22:06","22:11","22:16","22:21","22:27","22:33","22:40","22:50","22:55","23:01","23:11","23:20","23:29","23:34","23:41","23:50","0:03"];
+/* データ2：大阪発→桂川行き（JR京都線）「発車|種別|桂川到着」 */
+var D2W = ["5:00|普通|5:40","5:14|普通|5:54","5:39|普通|6:20","6:00|普通|6:42","6:08|普通|6:54","6:27|普通|7:13","6:40|普通|7:23","6:47|普通|7:33","7:00|普通|7:43","7:09|普通|7:55","7:25|普通|8:08","7:30|普通|8:14","7:43|普通|8:31","7:43|快速|8:20","7:50|快速|8:26","7:57|普通|8:42","8:02|快速|8:37","8:10|普通|8:54","8:12|快速|8:50","8:16|普通|9:02","8:33|快速|9:09","8:36|普通|9:20","8:49|普通|9:33","8:52|快速|9:27","9:07|普通|9:51","9:10|快速|9:46","9:25|快速|10:00","9:40|快速|10:15","9:55|快速|10:30","10:08|快速|10:44","10:23|快速|10:59","10:38|快速|11:14","10:53|快速|11:29","11:08|快速|11:44","11:23|快速|11:59","11:38|快速|12:14","11:53|快速|12:29","12:08|快速|12:44","12:23|快速|12:59","12:38|快速|13:14","12:53|快速|13:29","13:08|快速|13:44","13:23|快速|13:59","13:38|快速|14:14","13:53|快速|14:29","14:08|快速|14:44","14:23|快速|14:59","14:25|普通|15:06","14:38|快速|15:14","14:40|普通|15:21","14:53|快速|15:29","14:55|普通|15:36","15:08|快速|15:44","15:10|普通|15:51","15:23|快速|15:59","15:25|普通|16:06","15:38|快速|16:14","15:40|普通|16:21","15:53|快速|16:29","15:55|普通|16:36","16:08|快速|16:45","16:10|普通|16:55","16:23|快速|17:00","16:25|普通|17:10","16:38|快速|17:15","16:40|普通|17:25","16:53|快速|17:30","16:55|普通|17:40","17:08|快速|17:46","17:10|普通|17:55","17:23|快速|18:01","17:25|普通|18:10","17:38|快速|18:16","17:40|普通|18:25","17:53|快速|18:31","17:55|普通|18:40","18:08|快速|18:46","18:10|普通|18:55","18:23|快速|19:01","18:25|普通|19:10","18:38|快速|19:16","18:40|普通|19:25","18:53|快速|19:31","18:55|普通|19:40","19:08|快速|19:46","19:10|普通|19:55","19:23|快速|20:01","19:25|普通|20:10","19:38|快速|20:16","19:40|普通|20:25","19:53|快速|20:31","19:55|普通|20:40","20:08|快速|20:46","20:10|普通|20:55","20:23|快速|21:01","20:25|普通|21:07","20:38|快速|21:16","20:40|普通|21:22","20:53|快速|21:31","20:55|普通|21:37","21:08|快速|21:46","21:10|普通|21:52","21:23|快速|22:01","21:25|普通|22:07","21:38|快速|22:16","21:40|普通|22:22","21:53|快速|22:31","21:55|普通|22:37","22:10|快速|22:48","22:12|普通|22:55","22:30|快速|23:08","22:32|普通|23:15","22:50|快速|23:28","22:52|普通|23:35","23:10|快速|23:48","23:13|普通|23:56","23:33|快速|0:10","23:55|普通|0:37"];
+var D2H = ["5:00|普通|5:40","5:19|普通|5:59","5:39|普通|6:20","5:57|普通|6:37","6:12|普通|6:58","6:30|普通|7:16","6:48|普通|7:33","7:02|普通|7:50","7:09|快速|7:45","7:15|普通|8:04","7:24|快速|7:59","7:30|普通|8:19","7:39|快速|8:14","7:46|普通|8:34","7:53|快速|8:30","8:01|普通|8:49","8:08|快速|8:45","8:23|快速|9:00","8:25|普通|9:07","8:38|快速|9:17","8:40|普通|9:22","8:53|快速|9:30","8:55|普通|9:37","9:08|快速|9:45","9:10|普通|9:52","9:23|快速|10:00","9:38|快速|10:14","9:53|快速|10:29","10:08|快速|10:44","10:23|快速|10:59","10:38|快速|11:14","10:53|快速|11:29","11:08|快速|11:44","11:23|快速|11:59","11:38|快速|12:14","11:53|快速|12:29","12:08|快速|12:44","12:23|快速|12:59","12:38|快速|13:14","12:53|快速|13:29","13:08|快速|13:44","13:23|快速|13:59","13:38|快速|14:14","13:53|快速|14:29","14:08|快速|14:44","14:23|快速|14:59","14:25|普通|15:06","14:38|快速|15:14","14:40|普通|15:21","14:53|快速|15:29","14:55|普通|15:36","15:08|快速|15:44","15:10|普通|15:51","15:23|快速|15:59","15:25|普通|16:06","15:38|快速|16:14","15:40|普通|16:21","15:53|快速|16:29","15:55|普通|16:36","16:08|快速|16:45","16:10|普通|16:55","16:23|快速|17:00","16:25|普通|17:10","16:38|快速|17:15","16:40|普通|17:25","16:53|快速|17:30","16:55|普通|17:40","17:08|快速|17:46","17:10|普通|17:55","17:23|快速|18:01","17:25|普通|18:10","17:38|快速|18:16","17:40|普通|18:25","17:53|快速|18:31","17:55|普通|18:40","18:08|快速|18:46","18:10|普通|18:55","18:23|快速|19:01","18:25|普通|19:10","18:38|快速|19:16","18:40|普通|19:25","18:53|快速|19:31","18:55|普通|19:40","19:08|快速|19:46","19:10|普通|19:55","19:23|快速|20:01","19:25|普通|20:10","19:38|快速|20:16","19:40|普通|20:25","19:53|快速|20:31","19:55|普通|20:40","20:08|快速|20:46","20:10|普通|20:55","20:23|快速|21:01","20:25|普通|21:07","20:38|快速|21:16","20:40|普通|21:22","20:53|快速|21:31","20:55|普通|21:37","21:10|快速|21:48","21:12|普通|21:56","21:30|快速|22:08","21:32|普通|22:16","21:50|快速|22:28","21:52|普通|22:37","22:10|快速|22:48","22:12|普通|22:55","22:30|快速|23:08","22:32|普通|23:15","22:50|快速|23:28","22:52|普通|23:35","23:10|快速|23:48","23:13|普通|23:56","23:33|快速|0:10","23:55|普通|0:37"];
+/* データ3：桂川発→大阪行き（JR京都線）「発車|種別|大阪到着」 */
+var D3W = ["5:08|普通|5:54","5:31|普通|6:17","5:41|普通|6:27","5:58|普通|6:44","6:05|普通|6:51","6:15|普通|7:01","6:28|普通|7:14","6:37|普通|7:23","6:50|普通|7:36","7:00|普通|7:46","7:12|普通|7:58","7:22|普通|8:08","7:32|普通|8:18","7:42|普通|8:28","7:52|普通|8:38","8:04|普通|8:49","8:14|普通|8:59","8:18|快速|8:53","8:23|快速|8:58","8:32|快速|9:11","8:38|普通|9:23","8:44|快速|9:23","8:50|普通|9:35","8:59|快速|9:36","9:03|普通|9:43","9:11|普通|9:51","9:15|快速|9:50","9:23|普通|10:03","9:30|快速|10:05","9:38|普通|10:18","9:45|快速|10:20","9:53|普通|10:33","10:00|快速|10:35","10:08|普通|10:48","10:15|快速|10:50","10:30|快速|11:05","10:45|快速|11:20","11:00|快速|11:35","11:15|快速|11:50","11:30|快速|12:05","11:45|快速|12:20","12:00|快速|12:35","12:15|快速|12:50","12:30|快速|13:05","12:45|快速|13:20","13:00|快速|13:35","13:15|快速|13:50","13:30|快速|14:05","13:45|快速|14:20","14:00|快速|14:35","14:15|快速|14:50","14:30|快速|15:05","14:45|快速|15:20","15:00|快速|15:35","15:15|快速|15:50","15:23|普通|16:03","15:30|快速|16:05","15:38|普通|16:18","15:45|快速|16:20","15:53|普通|16:33","16:00|快速|16:35","16:07|普通|16:47","16:14|快速|16:49","16:22|普通|17:02","16:29|快速|17:04","16:37|普通|17:17","16:44|快速|17:19","16:52|普通|17:32","16:59|快速|17:34","17:04|普通|17:48","17:14|快速|17:50","17:19|普通|18:03","17:29|快速|18:05","17:34|普通|18:18","17:44|快速|18:20","17:49|普通|18:33","17:59|快速|18:35","18:04|普通|18:48","18:14|快速|18:50","18:19|普通|19:03","18:29|快速|19:05","18:34|普通|19:18","18:44|快速|19:20","18:49|普通|19:33","18:59|快速|19:35","19:04|普通|19:48","19:14|快速|19:50","19:19|普通|20:03","19:29|快速|20:05","19:34|普通|20:18","19:44|快速|20:20","19:49|普通|20:33","19:59|快速|20:35","20:04|普通|20:48","20:14|快速|20:50","20:19|普通|21:03","20:29|快速|21:05","20:34|普通|21:18","20:44|快速|21:20","20:49|普通|21:33","20:59|快速|21:35","21:04|普通|21:46","21:14|快速|21:49","21:23|普通|22:05","21:30|快速|22:05","21:43|普通|22:25","21:51|快速|22:26","22:01|普通|22:43","22:11|快速|22:46","22:23|普通|23:05","22:31|快速|23:06","22:41|普通|23:23","22:59|快速|23:34","23:15|普通|23:57","23:29|快速|0:04","23:39|普通|0:21","0:04|普通|0:46"];
+var D3H = ["5:08|普通|5:54","5:30|普通|6:16","5:41|普通|6:27","5:57|普通|6:43","6:06|普通|6:52","6:16|普通|7:02","6:27|普通|7:13","6:41|普通|7:27","6:54|普通|7:40","7:06|普通|7:52","7:13|快速|7:50","7:21|普通|8:07","7:28|快速|8:05","7:36|普通|8:22","7:43|快速|8:20","7:51|普通|8:37","7:58|快速|8:35","8:06|普通|8:51","8:13|快速|8:50","8:21|普通|9:06","8:28|快速|9:05","8:36|普通|9:21","8:43|快速|9:20","8:51|普通|9:36","8:58|快速|9:35","9:06|普通|9:46","9:13|快速|9:48","9:23|普通|10:03","9:29|快速|10:04","9:38|普通|10:18","9:45|快速|10:20","9:53|普通|10:33","10:00|快速|10:35","10:08|普通|10:48","10:15|快速|10:50","10:30|快速|11:05","10:45|快速|11:20","11:00|快速|11:35","11:15|快速|11:50","11:30|快速|12:05","11:45|快速|12:20","12:00|快速|12:35","12:15|快速|12:50","12:30|快速|13:05","12:45|快速|13:20","13:00|快速|13:35","13:15|快速|13:50","13:30|快速|14:05","13:45|快速|14:20","14:00|快速|14:35","14:15|快速|14:50","14:30|快速|15:05","14:45|快速|15:20","15:00|快速|15:35","15:15|快速|15:50","15:23|普通|16:03","15:30|快速|16:05","15:38|普通|16:18","15:45|快速|16:20","15:53|普通|16:33","16:00|快速|16:35","16:07|普通|16:47","16:14|快速|16:49","16:22|普通|17:02","16:29|快速|17:04","16:37|普通|17:17","16:44|快速|17:19","16:52|普通|17:32","16:59|快速|17:34","17:04|普通|17:48","17:14|快速|17:50","17:19|普通|18:03","17:29|快速|18:05","17:34|普通|18:18","17:44|快速|18:20","17:49|普通|18:33","17:59|快速|18:35","18:04|普通|18:48","18:14|快速|18:50","18:19|普通|19:03","18:29|快速|19:05","18:34|普通|19:18","18:44|快速|19:20","18:49|普通|19:33","18:59|快速|19:35","19:04|普通|19:48","19:14|快速|19:50","19:19|普通|20:03","19:29|快速|20:05","19:34|普通|20:18","19:44|快速|20:20","19:49|普通|20:33","19:59|快速|20:35","20:04|普通|20:48","20:14|快速|20:50","20:19|普通|21:03","20:30|快速|21:06","20:43|普通|21:27","20:50|快速|21:26","21:03|普通|21:45","21:10|快速|21:45","21:23|普通|22:05","21:30|快速|22:05","21:43|普通|22:25","21:51|快速|22:26","22:03|普通|22:45","22:11|快速|22:46","22:23|普通|23:05","22:31|快速|23:06","22:44|普通|23:26","22:59|快速|23:34","23:15|普通|23:57","23:29|快速|0:04","23:39|普通|0:21","0:04|普通|0:46"];
+/* データ4：大阪発→京橋行き（大阪環状線外回り）発車時刻 */
+var D4W = ["4:55","5:13","5:30","5:40","5:51","6:00","6:09","6:18","6:24","6:29","6:34","6:41","6:49","6:55","7:00","7:05","7:10","7:16","7:22","7:27","7:32","7:36","7:40","7:44","7:48","7:52","7:56","8:00","8:04","8:08","8:12","8:16","8:20","8:24","8:28","8:31","8:35","8:38","8:42","8:45","8:48","8:51","8:54","8:57","9:01","9:05","9:11","9:16","9:19","9:22","9:26","9:30","9:33","9:36","9:40","9:44","9:47","9:50","9:54","9:57","10:01","10:04","10:06","10:10","10:16","10:19","10:25","10:29","10:34","10:39","10:44","10:49","10:54","10:59","11:04","11:09","11:14","11:19","11:24","11:29","11:34","11:39","11:44","11:49","11:54","11:59","12:04","12:09","12:14","12:19","12:24","12:29","12:34","12:39","12:44","12:49","12:54","12:59","13:04","13:09","13:14","13:19","13:24","13:29","13:34","13:39","13:44","13:49","13:54","13:59","14:04","14:09","14:14","14:19","14:24","14:29","14:34","14:39","14:44","14:49","14:54","14:59","15:04","15:09","15:14","15:19","15:24","15:29","15:34","15:39","15:44","15:49","15:54","15:59","16:04","16:09","16:14","16:19","16:24","16:29","16:34","16:37","16:41","16:45","16:49","16:52","16:56","17:00","17:03","17:07","17:11","17:15","17:18","17:22","17:26","17:30","17:33","17:37","17:41","17:45","17:48","17:52","17:56","18:00","18:03","18:07","18:11","18:15","18:18","18:22","18:26","18:30","18:33","18:37","18:41","18:45","18:48","18:52","18:56","19:00","19:03","19:07","19:11","19:15","19:19","19:22","19:26","19:30","19:33","19:37","19:41","19:45","19:49","19:52","19:56","20:00","20:04","20:07","20:11","20:16","20:21","20:26","20:30","20:34","20:37","20:41","20:46","20:51","20:56","21:01","21:06","21:13","21:21","21:26","21:30","21:36","21:43","21:50","21:57","22:01","22:07","22:13","22:20","22:27","22:31","22:35","22:42","22:47","22:51","22:57","23:02","23:06","23:13","23:23","23:33","23:37","23:42","23:50","23:54","0:03","0:09","0:16"];
+var D4H = ["4:55","5:13","5:30","5:39","5:50","5:59","6:08","6:16","6:26","6:35","6:44","6:53","7:00","7:07","7:14","7:21","7:25","7:29","7:33","7:37","7:42","7:46","7:50","7:54","7:58","8:02","8:06","8:09","8:13","8:17","8:21","8:24","8:28","8:32","8:35","8:39","8:42","8:46","8:49","8:54","8:58","9:02","9:06","9:09","9:13","9:17","9:20","9:24","9:29","9:33","9:36","9:40","9:44","9:48","9:51","9:55","10:00","10:03","10:06","10:10","10:14","10:18","10:21","10:25","10:29","10:33","10:36","10:40","10:44","10:49","10:54","10:59","11:04","11:09","11:14","11:19","11:24","11:29","11:34","11:39","11:44","11:49","11:54","11:59","12:04","12:09","12:14","12:19","12:24","12:29","12:34","12:39","12:44","12:49","12:54","12:59","13:04","13:09","13:14","13:19","13:24","13:29","13:34","13:39","13:44","13:49","13:54","13:59","14:04","14:09","14:14","14:19","14:24","14:29","14:34","14:39","14:44","14:49","14:54","14:59","15:04","15:09","15:14","15:19","15:24","15:29","15:34","15:39","15:44","15:49","15:54","15:59","16:04","16:09","16:14","16:19","16:24","16:29","16:33","16:37","16:41","16:45","16:49","16:52","16:56","17:00","17:03","17:07","17:11","17:15","17:18","17:22","17:26","17:30","17:33","17:37","17:41","17:45","17:48","17:52","17:56","18:00","18:03","18:07","18:11","18:15","18:18","18:22","18:26","18:30","18:33","18:37","18:41","18:45","18:48","18:52","18:56","19:00","19:03","19:07","19:11","19:15","19:18","19:22","19:26","19:30","19:33","19:37","19:41","19:45","19:48","19:52","19:56","20:00","20:03","20:07","20:11","20:15","20:18","20:22","20:26","20:30","20:33","20:37","20:41","20:45","20:48","20:52","20:56","21:00","21:04","21:09","21:15","21:18","21:22","21:26","21:30","21:33","21:38","21:42","21:48","21:54","22:01","22:05","22:10","22:16","22:23","22:26","22:31","22:35","22:38","22:44","22:48","22:55","23:00","23:06","23:13","23:23","23:33","23:37","23:42","23:50","0:03","0:09","0:16"];
+</script>
+<script>
+"use strict";
+/* ===== 時刻ユーティリティ =====
+   運行日は4時台始発〜深夜0時台終電。0〜3時台の時刻は「24時台」として扱う。 */
+var TRANSFER = 5;   /* 大阪駅の乗り換え見込み（分） */
+var LOOP_RIDE = 7;  /* 京橋⇔大阪の所要時間（分） */
+
+function toMin(s) {
+  var p = s.split(":");
+  var m = parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+  if (m < 240) m += 1440; /* 0:00〜3:59 は前日ダイヤの続き */
+  return m;
+}
+function fmt(absMin) {
+  var h = Math.floor(absMin / 60) % 24;
+  var m = absMin % 60;
+  return h + ":" + (m < 10 ? "0" : "") + m;
+}
+function parseTyped(list) {
+  return list.map(function (s) {
+    var p = s.split("|");
+    return { dep: toMin(p[0]), type: p[1], arr: toMin(p[2]) };
+  });
+}
+var T = {
+  W: { d1: D1W.map(toMin), d2: parseTyped(D2W), d3: parseTyped(D3W), d4: D4W.map(toMin) },
+  H: { d1: D1H.map(toMin), d2: parseTyped(D2H), d3: parseTyped(D3H), d4: D4H.map(toMin) }
+};
+
+/* 現在の運行日コンテキスト。0〜3時台は前日ダイヤで計算する。 */
+function context(now) {
+  var h = now.getHours();
+  var abs = h * 60 + now.getMinutes() + now.getSeconds() / 60;
+  var svc = new Date(now.getTime());
+  if (h < 4) { abs += 1440; svc.setDate(svc.getDate() - 1); }
+  var dow = svc.getDay();
+  var auto = (dow === 0 || dow === 6) ? "H" : "W";
+  var tomorrow = new Date(svc.getTime()); tomorrow.setDate(tomorrow.getDate() + 1);
+  var tdow = tomorrow.getDay();
+  var autoNext = (tdow === 0 || tdow === 6) ? "H" : "W";
+  return { abs: abs, svcDate: svc, auto: auto, autoNext: autoNext };
+}
+
+/* 行き：京橋発の各便に対し、大阪で乗り換え可能な最速の接続（桂川到着が最も早い便）を組み合わせる */
+function bestKyoto(d2, earliestDep) {
+  var best = null;
+  for (var i = 0; i < d2.length; i++) {
+    if (d2[i].dep < earliestDep) continue;
+    if (!best || d2[i].arr < best.arr) best = d2[i];
+    if (best && d2[i].dep >= best.arr) break;
+  }
+  return best;
+}
+function journeysGo(type, typeNext, absNow) {
+  var out = [];
+  var d1 = T[type].d1, d2 = T[type].d2;
+  for (var i = 0; i < d1.length && out.length < 3; i++) {
+    if (d1[i] < absNow) continue;
+    var best = bestKyoto(d2, d1[i] + LOOP_RIDE + TRANSFER);
+    if (best) {
+      out.push({ dep1: d1[i], arrO: d1[i] + LOOP_RIDE, dep2: best.dep, type2: best.type, arr2: best.arr, next: false });
+    }
+  }
+  if (out.length < 3) {
+    var n1 = T[typeNext].d1, n2 = T[typeNext].d2;
+    for (var a = 0; a < n1.length && out.length < 3; a++) {
+      var best2 = bestKyoto(n2, n1[a] + LOOP_RIDE + TRANSFER);
+      if (best2) {
+        out.push({ dep1: n1[a] + 1440, arrO: n1[a] + 1440 + LOOP_RIDE, dep2: best2.dep + 1440, type2: best2.type, arr2: best2.arr + 1440, next: true });
+      }
+    }
+  }
+  return out;
+}
+/* 帰り：桂川発の各便に対し、大阪で最初に接続できる環状線を組み合わせる */
+function journeysBack(type, typeNext, absNow) {
+  var out = [];
+  var d3 = T[type].d3, d4 = T[type].d4;
+  for (var i = 0; i < d3.length && out.length < 3; i++) {
+    if (d3[i].dep < absNow) continue;
+    var need = d3[i].arr + TRANSFER;
+    var dep2 = -1;
+    for (var j = 0; j < d4.length; j++) { if (d4[j] >= need) { dep2 = d4[j]; break; } }
+    if (dep2 >= 0) {
+      out.push({ dep1: d3[i].dep, type1: d3[i].type, arrO: d3[i].arr, dep2: dep2, arr2: dep2 + LOOP_RIDE, next: false });
+    }
+  }
+  if (out.length < 3) {
+    var n3 = T[typeNext].d3, n4 = T[typeNext].d4;
+    for (var a = 0; a < n3.length && out.length < 3; a++) {
+      var need2 = n3[a].arr + TRANSFER;
+      var dep2n = -1;
+      for (var b = 0; b < n4.length; b++) { if (n4[b] >= need2) { dep2n = n4[b]; break; } }
+      if (dep2n >= 0) {
+        out.push({ dep1: n3[a].dep + 1440, type1: n3[a].type, arrO: n3[a].arr + 1440, dep2: dep2n + 1440, arr2: dep2n + 1440 + LOOP_RIDE, next: true });
+      }
+    }
+  }
+  return out;
+}
+
+/* ===== 画面状態 ===== */
+var dir = "go";        /* "go" | "back" */
+var dayMode = "auto";  /* "auto" | "W" | "H" */
+var WD = ["日", "月", "火", "水", "木", "金", "土"];
+
+function esc(s) { return s; }
+
+function cardHTML(j, idx, absNow) {
+  var isGo = dir === "go";
+  var fromName = isGo ? "京橋" : "桂川";
+  var toName = isGo ? "桂川" : "京橋";
+  var line1 = isGo ? "大阪環状線 内回り" : "JR京都線";
+  var line2 = isGo ? "JR京都線" : "大阪環状線 外回り";
+  var typeBadge = "";
+  if (isGo) typeBadge = '<span class="badge ' + (j.type2 === "快速" ? "rapid" : "local") + '">' + j.type2 + "</span>";
+  else typeBadge = '<span class="badge ' + (j.type1 === "快速" ? "rapid" : "local") + '">' + j.type1 + "</span>";
+  var wait = j.dep2 - j.arrO;
+  var total = j.arr2 - j.dep1;
+  var diff = j.dep1 - absNow;
+  var cd = "";
+  if (idx === 0) {
+    if (j.next) cd = '<span class="countdown">翌日の始発便です</span>';
+    else {
+      var mins = Math.ceil(diff);
+      cd = '<span class="countdown">あと ' + Math.max(0, mins) + " 分" + (mins <= 1 ? "・まもなく" : "") + "</span>";
+    }
+  }
+  var html = "";
+  html += '<article class="card' + (idx === 0 ? " hero" : "") + '">';
+  html += '<div class="top"><span class="label">' + (idx === 0 ? "次の電車" : "その次") + "</span>";
+  if (j.next) html += '<span class="nextday">翌日</span>';
+  html += cd + "</div>";
+  html += '<div class="route"><span class="station">' + fromName + '</span><span class="bigtime tnum">' + fmt(j.dep1) + '</span><span class="arrow">→</span><span class="station">' + toName + '</span><span class="arrtime tnum">' + fmt(j.arr2) + " 着</span></div>";
+  html += '<div class="timeline">';
+  html += '<div class="tl-row"><span class="tl-time tnum">' + fmt(j.dep1) + ' 発</span><span class="tl-st">' + fromName + '駅</span><span class="tl-line">' + line1 + "</span>" + (isGo ? "" : typeBadge) + "</div>";
+  html += '<div class="tl-row"><span class="tl-time tnum">' + fmt(j.arrO) + ' 着</span><span class="tl-st">大阪駅</span><span class="tl-line">乗り換え ' + wait + "分</span></div>";
+  html += '<div class="tl-row"><span class="tl-time tnum">' + fmt(j.dep2) + ' 発</span><span class="tl-st">大阪駅</span><span class="tl-line">' + line2 + "</span>" + (isGo ? typeBadge : "") + "</div>";
+  html += '<div class="tl-row"><span class="tl-time tnum">' + fmt(j.arr2) + ' 着</span><span class="tl-st">' + toName + "駅</span></div>";
+  html += "</div>";
+  html += '<div class="meta"><span>所要時間 <b>' + total + "分</b></span><span>乗り換え 1回（大阪駅）</span></div>";
+  html += "</article>";
+  return html;
+}
+
+var lastTTType = null;
+function renderTimetables(type) {
+  if (type === lastTTType) return; /* 開いている時刻表を30秒更新で閉じないため */
+  lastTTType = type;
+  var legs = [
+    { title: "京橋 → 大阪（大阪環状線 内回り）", list: T[type].d1, typed: null },
+    { title: "大阪 → 桂川（JR京都線）", list: null, typed: T[type].d2 },
+    { title: "桂川 → 大阪（JR京都線）", list: null, typed: T[type].d3 },
+    { title: "大阪 → 京橋（大阪環状線 外回り）", list: T[type].d4, typed: null }
+  ];
+  var html = "";
+  legs.forEach(function (leg) {
+    var items = leg.typed ? leg.typed.map(function (x) { return { m: x.dep, rapid: x.type === "快速" }; })
+                          : leg.list.map(function (m) { return { m: m, rapid: false }; });
+    var byHour = {};
+    items.forEach(function (it) {
+      var h = Math.floor(it.m / 60);
+      if (!byHour[h]) byHour[h] = [];
+      byHour[h].push(it);
+    });
+    var hours = Object.keys(byHour).map(Number).sort(function (a, b) { return a - b; });
+    html += '<details class="tt"><summary>' + leg.title + '<span class="cnt">' + items.length + "本</span></summary><div class=\"tt-body\">";
+    hours.forEach(function (h) {
+      html += '<div class="tt-row"><div class="tt-hour">' + (h % 24) + '時</div><div class="tt-mins">';
+      byHour[h].forEach(function (it) {
+        var mm = it.m % 60;
+        html += '<span class="m' + (it.rapid ? " rapid" : "") + '">' + (mm < 10 ? "0" : "") + mm + "</span>";
+      });
+      html += "</div></div>";
+    });
+    html += "</div></details>";
+  });
+  document.getElementById("ttList").innerHTML = html;
+}
+
+function render() {
+  var now = new Date();
+  var ctx = context(now);
+  var type = dayMode === "auto" ? ctx.auto : dayMode;
+  var typeNext = dayMode === "auto" ? ctx.autoNext : dayMode;
+
+  var hh = now.getHours(), mm = now.getMinutes();
+  document.getElementById("nowTime").textContent = hh + ":" + (mm < 10 ? "0" : "") + mm;
+  document.getElementById("nowDate").textContent = (now.getMonth() + 1) + "月" + now.getDate() + "日（" + WD[now.getDay()] + "）";
+  document.getElementById("dayAuto").textContent = "本日は" + (ctx.auto === "W" ? "平日" : "土休日") + "ダイヤ" + (now.getHours() < 4 ? "（前日分）" : "");
+  document.getElementById("ttDayLabel").textContent = type === "W" ? "平日" : "土休日";
+
+  var js = dir === "go" ? journeysGo(type, typeNext, ctx.abs) : journeysBack(type, typeNext, ctx.abs);
+  var html = "";
+  if (js.length === 0) html = '<article class="card"><p>表示できる便がありません。</p></article>';
+  js.forEach(function (j, i) { html += cardHTML(j, i, ctx.abs); });
+  document.getElementById("cards").innerHTML = html;
+  renderTimetables(type);
+
+  /* ウィジェット */
+  var g = journeysGo(type, typeNext, ctx.abs);
+  var b = journeysBack(type, typeNext, ctx.abs);
+  if (g.length) {
+    document.getElementById("wGo").textContent = fmt(g[0].dep1) + " 発 → " + fmt(g[0].arr2) + " 着";
+    document.getElementById("wGoSub").textContent = (g[0].next ? "翌日の始発便" : ("あと " + Math.max(0, Math.ceil(g[0].dep1 - ctx.abs)) + "分・大阪で" + g[0].type2 + "に乗り換え"));
+  }
+  if (b.length) {
+    document.getElementById("wBack").textContent = fmt(b[0].dep1) + " 発 → " + fmt(b[0].arr2) + " 着";
+    document.getElementById("wBackSub").textContent = (b[0].next ? "翌日の始発便" : ("あと " + Math.max(0, Math.ceil(b[0].dep1 - ctx.abs)) + "分・大阪で環状線に乗り換え"));
+  }
+}
+
+/* ===== 操作 ===== */
+var tabGo = document.getElementById("tabGo"), tabBack = document.getElementById("tabBack");
+function setDir(d) {
+  dir = d;
+  tabGo.setAttribute("aria-selected", d === "go" ? "true" : "false");
+  tabBack.setAttribute("aria-selected", d === "back" ? "true" : "false");
+  render();
+}
+tabGo.addEventListener("click", function () { setDir("go"); });
+tabBack.addEventListener("click", function () { setDir("back"); });
+
+var segAuto = document.getElementById("segAuto"), segW = document.getElementById("segW"), segH = document.getElementById("segH");
+function setDayMode(m) {
+  dayMode = m;
+  segAuto.setAttribute("aria-pressed", m === "auto" ? "true" : "false");
+  segW.setAttribute("aria-pressed", m === "W" ? "true" : "false");
+  segH.setAttribute("aria-pressed", m === "H" ? "true" : "false");
+  render();
+}
+segAuto.addEventListener("click", function () { setDayMode("auto"); });
+segW.addEventListener("click", function () { setDayMode("W"); });
+segH.addEventListener("click", function () { setDayMode("H"); });
+
+render();
+setInterval(render, 30000);       /* 30秒ごとに再計算 */
+setInterval(function () {         /* 時計表示は1秒ごとに更新 */
+  var now = new Date();
+  var hh = now.getHours(), mm = now.getMinutes();
+  var el = document.getElementById("nowTime");
+  if (el) el.textContent = hh + ":" + (mm < 10 ? "0" : "") + mm;
+}, 1000);
+</script>
+</body>
+</html>
