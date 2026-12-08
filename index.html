@@ -271,6 +271,7 @@
           <input type="time" id="specTime" />
           <button class="ts-btn primary" id="specApply">指定時刻で見る</button>
           <button class="ts-btn" id="specNow" hidden>今に戻す</button>
+          <button class="ts-btn" id="refreshBtn">更新</button>
         </div>
         <p class="specnote" id="specNote" hidden></p>
 
@@ -517,6 +518,8 @@ function render() {
   document.getElementById("ttDayLabel").textContent = type === "W" ? "平日" : "土休日";
 
   var baseAbs = specAbs !== null ? specAbs : ctx.abs;
+  var rb = document.getElementById("refreshBtn");
+  if (rb) rb.hidden = specAbs !== null; /* 更新ボタンは現在時刻モードのときだけ表示 */
   var sn = document.getElementById("specNote");
   if (specAbs !== null) {
     sn.hidden = false;
@@ -589,45 +592,69 @@ specNowBtn.addEventListener("click", function () {
   render();
 });
 
-/* ===== 運行情報（遅延情報）：ページを開くたびに公開データの取得を試みる ===== */
-(function () {
+/* ===== 運行情報（遅延情報）：ページを開くたび＆更新のたびに公開データの取得を試みる ===== */
+var fetchOps = (function () {
   var loopEl = document.getElementById("opsLoop");
   var kyotoEl = document.getElementById("opsKyoto");
   var rowsEl = document.getElementById("opsRows");
   var fbEl = document.getElementById("opsFallback");
-  var done = false;
+  var gen = 0; /* 再取得のたびに増やし、古い取得結果を無効化する */
   function setStatus(el, delayed) {
     if (delayed) { el.textContent = "遅延情報あり"; el.className = "ops-status delay"; }
     else { el.textContent = "平常運転"; el.className = "ops-status ok"; }
   }
-  function fail() {
-    if (done) return;
-    done = true;
-    rowsEl.hidden = true;
-    fbEl.hidden = false;
-  }
-  var timer = setTimeout(fail, 12000);
-  function succeed(list) {
-    if (done) return;
-    done = true;
-    clearTimeout(timer);
-    var loopDelayed = false, kyotoDelayed = false;
-    list.forEach(function (it) {
-      var name = it && it.name ? String(it.name) : "";
-      var comp = it && it.company ? String(it.company) : "";
-      var isJR = comp.indexOf("JR") >= 0 || name.indexOf("JR") >= 0 || name.indexOf("ＪＲ") >= 0;
-      if (name.indexOf("大阪環状線") >= 0) loopDelayed = true;
-      if (name.indexOf("京都線") >= 0 && isJR) kyotoDelayed = true;
-    });
-    setStatus(loopEl, loopDelayed);
-    setStatus(kyotoEl, kyotoDelayed);
-  }
-  if (!window.fetch) { fail(); return; }
-  fetch("https://rti-giken.jp/fhc/api/train_tetsudo/delay.json", { cache: "no-store" })
-    .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
-    .then(function (data) { if (!Array.isArray(data)) throw new Error("format"); succeed(data); })
-    .catch(function () { clearTimeout(timer); fail(); });
+  return function () {
+    var myGen = ++gen;
+    var done = false;
+    rowsEl.hidden = false;
+    fbEl.hidden = true;
+    loopEl.textContent = "確認中…"; loopEl.className = "ops-status";
+    kyotoEl.textContent = "確認中…"; kyotoEl.className = "ops-status";
+    function fail() {
+      if (done || myGen !== gen) return;
+      done = true;
+      rowsEl.hidden = true;
+      fbEl.hidden = false;
+    }
+    var timer = setTimeout(fail, 12000);
+    function succeed(list) {
+      if (done || myGen !== gen) return;
+      done = true;
+      clearTimeout(timer);
+      var loopDelayed = false, kyotoDelayed = false;
+      list.forEach(function (it) {
+        var name = it && it.name ? String(it.name) : "";
+        var comp = it && it.company ? String(it.company) : "";
+        var isJR = comp.indexOf("JR") >= 0 || name.indexOf("JR") >= 0 || name.indexOf("ＪＲ") >= 0;
+        if (name.indexOf("大阪環状線") >= 0) loopDelayed = true;
+        if (name.indexOf("京都線") >= 0 && isJR) kyotoDelayed = true;
+      });
+      setStatus(loopEl, loopDelayed);
+      setStatus(kyotoEl, kyotoDelayed);
+    }
+    if (!window.fetch) { fail(); return; }
+    fetch("https://rti-giken.jp/fhc/api/train_tetsudo/delay.json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function (data) { if (!Array.isArray(data)) throw new Error("format"); succeed(data); })
+      .catch(function () { clearTimeout(timer); fail(); });
+  };
 })();
+fetchOps();
+
+/* ===== 更新ボタン：現在時刻で乗り換え案内を再計算し、運行情報も取り直す ===== */
+document.getElementById("refreshBtn").addEventListener("click", function () {
+  if (specAbs !== null) return; /* 時刻指定モードでは表示されないが念のため */
+  render();
+  fetchOps();
+});
+
+/* ===== 別タブ・別アプリから戻ってきたら、現在時刻モードのときだけ自動で再計算する ===== */
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible" && specAbs === null) {
+    render();
+    fetchOps();
+  }
+});
 
 render();
 setInterval(render, 30000);       /* 30秒ごとに再計算 */
