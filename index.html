@@ -48,6 +48,8 @@
         --pill: #ffb020;
         --pill-ink: #231a00;
         --ok: #0d7a4f;
+        --delay: #c22525;
+        --delay-bg: #fdecec;
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -69,6 +71,8 @@
           --pill: #ffb020;
           --pill-ink: #231a00;
           --ok: #4cc38a;
+          --delay: #ff9d9d;
+          --delay-bg: #40201f;
         }
       }
       * { box-sizing: border-box; }
@@ -148,6 +152,38 @@
       .jr-link span { font-size: 12.5px; color: var(--muted); font-weight: 500; display: block; margin-top: 2px; }
       .jr-link .chev { color: var(--jr); font-size: 20px; }
 
+      /* ---------- 運行情報 ---------- */
+      .ops { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 13px 16px 11px; margin-bottom: 14px; }
+      .ops-title { margin: 0 0 8px; font-size: 13px; font-weight: 900; letter-spacing: .08em; color: var(--muted); }
+      .ops-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+      .ops-line { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 900; }
+      .ops-dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; }
+      .ops-dot.loop { background: var(--loop); }
+      .ops-dot.kyoto { background: var(--jr); }
+      .ops-status { margin-left: auto; font-size: 13.5px; font-weight: 700; color: var(--muted); }
+      .ops-status.ok { color: var(--ok); font-weight: 900; }
+      .ops-status.delay { background: var(--delay-bg); color: var(--delay); font-weight: 900; border-radius: 999px; padding: 4px 11px; }
+      .ops-btn {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        margin: 6px 0 2px; background: var(--surface2); border: 1px solid var(--line); border-radius: 12px;
+        padding: 11px 14px; text-decoration: none; color: var(--ink); font-weight: 900; font-size: 14.5px; min-height: 48px;
+      }
+      .ops-btn .chev { color: var(--jr); font-size: 20px; }
+      .ops-note { margin: 8px 0 2px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+      .ops-note a { color: var(--jr); font-weight: 700; }
+
+      /* ---------- 時刻指定 ---------- */
+      .timespec { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      .timespec label { font-size: 13.5px; font-weight: 900; color: var(--muted); }
+      .timespec input[type="time"] {
+        font: inherit; font-size: 16.5px; font-weight: 900; color: var(--ink);
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+        padding: 6px 10px; min-height: 44px; color-scheme: light dark;
+      }
+      .ts-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 900; }
+      .ts-btn.primary { background: var(--jr); border-color: var(--jr); color: #fff; }
+      .specnote { margin: -4px 2px 12px; font-size: 13px; font-weight: 700; color: var(--jr-dark); line-height: 1.5; }
+
       /* ---------- timetable ---------- */
       .tt-head { margin: 26px 2px 10px; font-size: 17px; font-weight: 900; }
       details.tt { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; overflow: hidden; }
@@ -180,7 +216,7 @@
       .w-sub { font-size: 11.5px; color: var(--muted); font-weight: 700; line-height: 1.3; }
       html[data-hatch-size="small"] .w-main, html[data-hatch-size="watch"] .w-main, html[data-hatch-size="watch_round"] .w-main { font-size: 13px; }
       html[data-hatch-size="small"] .w-row, html[data-hatch-size="watch"] .w-row, html[data-hatch-size="watch_round"] .w-row { padding: 5px 8px; border-radius: 10px; }
-      html[data-hatch-size="small"] .w-sub, html[data-hatch-size="watch"] .w-sub, html[data-hatch-size="watch_round"] .w-sub { font-size: 10.5px; }
+      html[data-hatch-size="small"] .w-sub, html[data-hatch-size="watch"] .w-sub, html[data-hatch-size="watch_round"] .w-sub { font-size: 11px; }
       html[data-hatch-size="small"] .w-title, html[data-hatch-size="watch"] .w-title, html[data-hatch-size="watch_round"] .w-title { display: none; }
       html[data-hatch-size="small"] #widget-view, html[data-hatch-size="watch"] #widget-view { padding: 6px 8px; gap: 4px; }
       html[data-hatch-size="large"] .w-main { font-size: 23px; }
@@ -198,6 +234,24 @@
           <div class="dayauto" id="dayAuto"></div>
         </div>
 
+        <section class="ops" aria-label="運行情報">
+          <h2 class="ops-title">運行情報</h2>
+          <div id="opsRows">
+            <div class="ops-row">
+              <span class="ops-line"><span class="ops-dot loop"></span>大阪環状線</span>
+              <span class="ops-status" id="opsLoop">確認中…</span>
+            </div>
+            <div class="ops-row">
+              <span class="ops-line"><span class="ops-dot kyoto"></span>JR京都線</span>
+              <span class="ops-status" id="opsKyoto">確認中…</span>
+            </div>
+          </div>
+          <div id="opsFallback" hidden>
+            <a class="ops-btn" href="https://trafficinfo.westjr.co.jp/kinki.html?id=1" target="_blank" rel="noopener">JR西日本の運行情報で確認する<span class="chev">›</span></a>
+          </div>
+          <p class="ops-note">遅延情報は目安です。実際の運行状況は<a href="https://trafficinfo.westjr.co.jp/kinki.html?id=1" target="_blank" rel="noopener">JR西日本の運行情報</a>でご確認ください。</p>
+        </section>
+
         <div class="dirtabs" role="tablist" aria-label="方向">
           <button class="dirtab" id="tabGo" role="tab" aria-selected="true">行き　京橋 → 桂川<small>大阪環状線 → JR京都線</small></button>
           <button class="dirtab" id="tabBack" role="tab" aria-selected="false">帰り　桂川 → 京橋<small>JR京都線 → 大阪環状線</small></button>
@@ -211,6 +265,14 @@
           </div>
           <div class="daynote">祝日は土休日ダイヤです</div>
         </div>
+
+        <div class="timespec">
+          <label for="specTime">出発時刻</label>
+          <input type="time" id="specTime" />
+          <button class="ts-btn primary" id="specApply">指定時刻で見る</button>
+          <button class="ts-btn" id="specNow" hidden>今に戻す</button>
+        </div>
+        <p class="specnote" id="specNote" hidden></p>
 
         <div class="cards" id="cards"></div>
 
@@ -364,6 +426,7 @@ function journeysBack(type, typeNext, absNow) {
 /* ===== 画面状態 ===== */
 var dir = "go";        /* "go" | "back" */
 var dayMode = "auto";  /* "auto" | "W" | "H" */
+var specAbs = null;    /* 時刻指定モード：指定した出発時刻（絶対分）。nullは現在時刻モード */
 var WD = ["日", "月", "火", "水", "木", "金", "土"];
 
 function esc(s) { return s; }
@@ -383,6 +446,7 @@ function cardHTML(j, idx, absNow) {
   var cd = "";
   if (idx === 0) {
     if (j.next) cd = '<span class="countdown">翌日の始発便です</span>';
+    else if (specAbs !== null) cd = '<span class="countdown">' + fmt(specAbs) + " 以降の便</span>";
     else {
       var mins = Math.ceil(diff);
       cd = '<span class="countdown">あと ' + Math.max(0, mins) + " 分" + (mins <= 1 ? "・まもなく" : "") + "</span>";
@@ -452,10 +516,19 @@ function render() {
   document.getElementById("dayAuto").textContent = "本日は" + (ctx.auto === "W" ? "平日" : "土休日") + "ダイヤ" + (now.getHours() < 4 ? "（前日分）" : "");
   document.getElementById("ttDayLabel").textContent = type === "W" ? "平日" : "土休日";
 
-  var js = dir === "go" ? journeysGo(type, typeNext, ctx.abs) : journeysBack(type, typeNext, ctx.abs);
+  var baseAbs = specAbs !== null ? specAbs : ctx.abs;
+  var sn = document.getElementById("specNote");
+  if (specAbs !== null) {
+    sn.hidden = false;
+    sn.textContent = fmt(specAbs) + " 以降の乗り換え案内を表示しています";
+  } else {
+    sn.hidden = true;
+  }
+
+  var js = dir === "go" ? journeysGo(type, typeNext, baseAbs) : journeysBack(type, typeNext, baseAbs);
   var html = "";
   if (js.length === 0) html = '<article class="card"><p>表示できる便がありません。</p></article>';
-  js.forEach(function (j, i) { html += cardHTML(j, i, ctx.abs); });
+  js.forEach(function (j, i) { html += cardHTML(j, i, baseAbs); });
   document.getElementById("cards").innerHTML = html;
   renderTimetables(type);
 
@@ -494,6 +567,67 @@ function setDayMode(m) {
 segAuto.addEventListener("click", function () { setDayMode("auto"); });
 segW.addEventListener("click", function () { setDayMode("W"); });
 segH.addEventListener("click", function () { setDayMode("H"); });
+
+/* ===== 時刻指定 ===== */
+var specTime = document.getElementById("specTime");
+var specApply = document.getElementById("specApply");
+var specNowBtn = document.getElementById("specNow");
+(function () {
+  var n = new Date();
+  specTime.value = (n.getHours() < 10 ? "0" : "") + n.getHours() + ":" + (n.getMinutes() < 10 ? "0" : "") + n.getMinutes();
+})();
+specApply.addEventListener("click", function () {
+  var v = specTime.value; /* "HH:MM" */
+  if (!v) return;
+  specAbs = toMin(v);
+  specNowBtn.hidden = false;
+  render();
+});
+specNowBtn.addEventListener("click", function () {
+  specAbs = null;
+  specNowBtn.hidden = true;
+  render();
+});
+
+/* ===== 運行情報（遅延情報）：ページを開くたびに公開データの取得を試みる ===== */
+(function () {
+  var loopEl = document.getElementById("opsLoop");
+  var kyotoEl = document.getElementById("opsKyoto");
+  var rowsEl = document.getElementById("opsRows");
+  var fbEl = document.getElementById("opsFallback");
+  var done = false;
+  function setStatus(el, delayed) {
+    if (delayed) { el.textContent = "遅延情報あり"; el.className = "ops-status delay"; }
+    else { el.textContent = "平常運転"; el.className = "ops-status ok"; }
+  }
+  function fail() {
+    if (done) return;
+    done = true;
+    rowsEl.hidden = true;
+    fbEl.hidden = false;
+  }
+  var timer = setTimeout(fail, 12000);
+  function succeed(list) {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    var loopDelayed = false, kyotoDelayed = false;
+    list.forEach(function (it) {
+      var name = it && it.name ? String(it.name) : "";
+      var comp = it && it.company ? String(it.company) : "";
+      var isJR = comp.indexOf("JR") >= 0 || name.indexOf("JR") >= 0 || name.indexOf("ＪＲ") >= 0;
+      if (name.indexOf("大阪環状線") >= 0) loopDelayed = true;
+      if (name.indexOf("京都線") >= 0 && isJR) kyotoDelayed = true;
+    });
+    setStatus(loopEl, loopDelayed);
+    setStatus(kyotoEl, kyotoDelayed);
+  }
+  if (!window.fetch) { fail(); return; }
+  fetch("https://rti-giken.jp/fhc/api/train_tetsudo/delay.json", { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function (data) { if (!Array.isArray(data)) throw new Error("format"); succeed(data); })
+    .catch(function () { clearTimeout(timer); fail(); });
+})();
 
 render();
 setInterval(render, 30000);       /* 30秒ごとに再計算 */
