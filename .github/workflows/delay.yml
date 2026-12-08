@@ -1,0 +1,31 @@
+name: Update delay info
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: delay-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch delay info
+        run: python3 scripts/fetch_delay.py
+
+      - name: Commit delay.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add delay.json
+          git commit -m "Update delay info" || echo "No changes to commit"
+          git push
