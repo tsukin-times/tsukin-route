@@ -88,11 +88,12 @@
 
       /* ---------- app layout ---------- */
       .wrap { max-width: 680px; margin: 0 auto; padding: 18px 16px 40px; }
-      .nowline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 2px 14px; }
-      .nowtime { font-size: 40px; font-weight: 900; line-height: 1; }
+      .nowline { display: flex; align-items: center; gap: 12px; margin: 2px 2px 14px; }
+      .nowtime { font-size: 40px; font-weight: 900; line-height: 1; white-space: nowrap; }
       .nowsec { font-size: 20px; font-weight: 700; margin-left: 1px; }
+      .nowmeta { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-left: auto; }
       .nowdate { font-size: 15px; font-weight: 700; color: var(--muted); }
-      .dayauto { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--jr-dark); background: var(--local-bg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; }
+      .dayauto { font-size: 12.5px; font-weight: 700; color: var(--jr-dark); background: var(--local-bg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
 
       .dirtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
       .dirtab {
@@ -233,8 +234,10 @@
       <div class="wrap">
         <div class="nowline">
           <div class="nowtime tnum"><span id="nowTime">--:--</span><span class="nowsec" id="nowSec">:--</span></div>
-          <div class="nowdate" id="nowDate"></div>
-          <div class="dayauto" id="dayAuto"></div>
+          <div class="nowmeta">
+            <div class="nowdate" id="nowDate"></div>
+            <div class="dayauto" id="dayAuto"></div>
+          </div>
         </div>
 
         <section class="ops" aria-label="運行情報">
