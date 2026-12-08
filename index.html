@@ -88,8 +88,9 @@
 
       /* ---------- app layout ---------- */
       .wrap { max-width: 680px; margin: 0 auto; padding: 18px 16px 40px; }
-      .nowline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 2px 2px 14px; }
+      .nowline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 2px 14px; }
       .nowtime { font-size: 40px; font-weight: 900; line-height: 1; }
+      .nowsec { font-size: 20px; font-weight: 700; margin-left: 1px; }
       .nowdate { font-size: 15px; font-weight: 700; color: var(--muted); }
       .dayauto { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--jr-dark); background: var(--local-bg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; }
 
@@ -231,7 +232,7 @@
     <main id="app-view">
       <div class="wrap">
         <div class="nowline">
-          <div class="nowtime tnum" id="nowTime">--:--</div>
+          <div class="nowtime tnum"><span id="nowTime">--:--</span><span class="nowsec" id="nowSec">:--</span></div>
           <div class="nowdate" id="nowDate"></div>
           <div class="dayauto" id="dayAuto"></div>
         </div>
@@ -514,14 +515,23 @@ function renderTimetables(type) {
   document.getElementById("ttList").innerHTML = html;
 }
 
+/* 時計（時:分＋秒）だけを書き換える軽い更新 */
+function updateClock() {
+  var now = new Date();
+  var hh = now.getHours(), mm = now.getMinutes(), ss = now.getSeconds();
+  var t = document.getElementById("nowTime");
+  if (t) t.textContent = hh + ":" + (mm < 10 ? "0" : "") + mm;
+  var s = document.getElementById("nowSec");
+  if (s) s.textContent = ":" + (ss < 10 ? "0" : "") + ss;
+}
+
 function render() {
   var now = new Date();
   var ctx = context(now);
   var type = dayMode === "auto" ? ctx.auto : dayMode;
   var typeNext = dayMode === "auto" ? ctx.autoNext : dayMode;
 
-  var hh = now.getHours(), mm = now.getMinutes();
-  document.getElementById("nowTime").textContent = hh + ":" + (mm < 10 ? "0" : "") + mm;
+  updateClock();
   document.getElementById("nowDate").textContent = (now.getMonth() + 1) + "月" + now.getDate() + "日（" + WD[now.getDay()] + "）";
   document.getElementById("dayAuto").textContent = "本日は" + (ctx.auto === "W" ? "平日" : "土休日") + "ダイヤ" + (now.getHours() < 4 ? "（前日分）" : "");
   document.getElementById("ttDayLabel").textContent = type === "W" ? "平日" : "土休日";
@@ -711,12 +721,7 @@ document.addEventListener("visibilitychange", function () {
 
 render();
 setInterval(render, 30000);       /* 30秒ごとに再計算 */
-setInterval(function () {         /* 時計表示は1秒ごとに更新 */
-  var now = new Date();
-  var hh = now.getHours(), mm = now.getMinutes();
-  var el = document.getElementById("nowTime");
-  if (el) el.textContent = hh + ":" + (mm < 10 ? "0" : "") + mm;
-}, 1000);
+setInterval(updateClock, 1000);   /* 時計表示（秒含む）は1秒ごとに文字だけ更新 */
 </script>
 </body>
 </html>
