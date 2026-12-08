@@ -171,6 +171,8 @@
       .ops-btn .chev { color: var(--jr); font-size: 20px; }
       .ops-note { margin: 8px 0 2px; font-size: 12px; color: var(--muted); line-height: 1.6; }
       .ops-note a { color: var(--jr); font-weight: 700; }
+      .ops-detail { margin: 2px 0 6px 18px; font-size: 13px; line-height: 1.6; color: var(--ink); background: var(--delay-bg); border-radius: 8px; padding: 7px 10px; }
+      .ops-meta { margin: 6px 0 2px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
 
       /* ---------- 時刻指定 ---------- */
       .timespec { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -237,14 +239,21 @@
         <section class="ops" aria-label="運行情報">
           <h2 class="ops-title">運行情報</h2>
           <div id="opsRows">
-            <div class="ops-row">
-              <span class="ops-line"><span class="ops-dot loop"></span>大阪環状線</span>
-              <span class="ops-status" id="opsLoop">確認中…</span>
+            <div id="opsBlockLoop">
+              <div class="ops-row">
+                <span class="ops-line"><span class="ops-dot loop"></span>大阪環状線</span>
+                <span class="ops-status" id="opsLoop">確認中…</span>
+              </div>
+              <p class="ops-detail" id="opsLoopDetail" hidden></p>
             </div>
-            <div class="ops-row">
-              <span class="ops-line"><span class="ops-dot kyoto"></span>JR京都線</span>
-              <span class="ops-status" id="opsKyoto">確認中…</span>
+            <div id="opsBlockKyoto">
+              <div class="ops-row">
+                <span class="ops-line"><span class="ops-dot kyoto"></span>JR京都線</span>
+                <span class="ops-status" id="opsKyoto">確認中…</span>
+              </div>
+              <p class="ops-detail" id="opsKyotoDetail" hidden></p>
             </div>
+            <p class="ops-meta" id="opsMeta" hidden></p>
           </div>
           <div id="opsFallback" hidden>
             <a class="ops-btn" href="https://trafficinfo.westjr.co.jp/kinki.html?id=1" target="_blank" rel="noopener">JR西日本の運行情報で確認する<span class="chev">›</span></a>
@@ -592,22 +601,50 @@ specNowBtn.addEventListener("click", function () {
   render();
 });
 
-/* ===== 運行情報（遅延情報）：ページを開くたび＆更新のたびに公開データの取得を試みる ===== */
+/* ===== 運行情報（遅延情報）：GitHub Actionsが10分ごとに生成する delay.json を読む ===== */
 var fetchOps = (function () {
   var loopEl = document.getElementById("opsLoop");
   var kyotoEl = document.getElementById("opsKyoto");
+  var loopDetailEl = document.getElementById("opsLoopDetail");
+  var kyotoDetailEl = document.getElementById("opsKyotoDetail");
+  var loopBlockEl = document.getElementById("opsBlockLoop");
+  var kyotoBlockEl = document.getElementById("opsBlockKyoto");
+  var metaEl = document.getElementById("opsMeta");
   var rowsEl = document.getElementById("opsRows");
   var fbEl = document.getElementById("opsFallback");
   var gen = 0; /* 再取得のたびに増やし、古い取得結果を無効化する */
-  function setStatus(el, delayed) {
-    if (delayed) { el.textContent = "遅延情報あり"; el.className = "ops-status delay"; }
-    else { el.textContent = "平常運転"; el.className = "ops-status ok"; }
+  function applyLine(line, statusEl, detailEl, blockEl) {
+    if (!line || (line.status !== "delay" && line.status !== "normal")) {
+      if (blockEl) blockEl.hidden = true;
+      if (detailEl) { detailEl.hidden = true; detailEl.textContent = ""; }
+      return false;
+    }
+    if (blockEl) blockEl.hidden = false;
+    if (line.status === "delay") {
+      statusEl.textContent = "遅延情報あり";
+      statusEl.className = "ops-status delay";
+      var detail = line.detail ? String(line.detail).trim() : "";
+      if (detailEl) {
+        if (detail) { detailEl.textContent = detail; detailEl.hidden = false; }
+        else { detailEl.textContent = ""; detailEl.hidden = true; }
+      }
+    } else {
+      statusEl.textContent = "平常運転";
+      statusEl.className = "ops-status ok";
+      if (detailEl) { detailEl.textContent = ""; detailEl.hidden = true; }
+    }
+    return true;
   }
   return function () {
     var myGen = ++gen;
     var done = false;
     rowsEl.hidden = false;
     fbEl.hidden = true;
+    if (loopBlockEl) loopBlockEl.hidden = false;
+    if (kyotoBlockEl) kyotoBlockEl.hidden = false;
+    if (loopDetailEl) { loopDetailEl.hidden = true; loopDetailEl.textContent = ""; }
+    if (kyotoDetailEl) { kyotoDetailEl.hidden = true; kyotoDetailEl.textContent = ""; }
+    if (metaEl) { metaEl.hidden = true; metaEl.textContent = ""; }
     loopEl.textContent = "確認中…"; loopEl.className = "ops-status";
     kyotoEl.textContent = "確認中…"; kyotoEl.className = "ops-status";
     function fail() {
@@ -617,25 +654,41 @@ var fetchOps = (function () {
       fbEl.hidden = false;
     }
     var timer = setTimeout(fail, 12000);
-    function succeed(list) {
+    function succeed(data) {
       if (done || myGen !== gen) return;
+      if (!data || !data.lines || typeof data.lines !== "object") { clearTimeout(timer); fail(); return; }
       done = true;
       clearTimeout(timer);
-      var loopDelayed = false, kyotoDelayed = false;
-      list.forEach(function (it) {
-        var name = it && it.name ? String(it.name) : "";
-        var comp = it && it.company ? String(it.company) : "";
-        var isJR = comp.indexOf("JR") >= 0 || name.indexOf("JR") >= 0 || name.indexOf("ＪＲ") >= 0;
-        if (name.indexOf("大阪環状線") >= 0) loopDelayed = true;
-        if (name.indexOf("京都線") >= 0 && isJR) kyotoDelayed = true;
-      });
-      setStatus(loopEl, loopDelayed);
-      setStatus(kyotoEl, kyotoDelayed);
+      var loopKnown = applyLine(data.lines.kanjo, loopEl, loopDetailEl, loopBlockEl);
+      var kyotoKnown = applyLine(data.lines.kyoto, kyotoEl, kyotoDetailEl, kyotoBlockEl);
+      if (!loopKnown && !kyotoKnown) {
+        rowsEl.hidden = true;
+        fbEl.hidden = false;
+        return;
+      }
+      rowsEl.hidden = false;
+      /* unknown の路線がある場合は公式リンクボタンも併せて出す */
+      fbEl.hidden = loopKnown && kyotoKnown;
+      /* updated_at と情報源を小さく併記する */
+      if (metaEl) {
+        var parts = [];
+        if (data.updated_at) {
+          var d = new Date(data.updated_at);
+          if (!isNaN(d.getTime())) {
+            parts.push(d.getHours() + "時" + d.getMinutes() + "分時点の情報");
+          }
+        }
+        var src = data.source ? String(data.source).trim() : "";
+        if (src) parts.push("情報源：" + src);
+        else parts.push("情報源：Yahoo!路線情報");
+        if (parts.length) { metaEl.textContent = parts.join(" ・ "); metaEl.hidden = false; }
+        else { metaEl.hidden = true; }
+      }
     }
     if (!window.fetch) { fail(); return; }
-    fetch("https://rti-giken.jp/fhc/api/train_tetsudo/delay.json", { cache: "no-store" })
+    fetch("delay.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
-      .then(function (data) { if (!Array.isArray(data)) throw new Error("format"); succeed(data); })
+      .then(function (data) { succeed(data); })
       .catch(function () { clearTimeout(timer); fail(); });
   };
 })();
