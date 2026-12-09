@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-09T08:37:08+09:00",
+  "updated_at": "2026-12-09T09:35:04+09:00",
   "source": "Yahoo!路線情報 運行情報",
   "lines": {
     "kanjo": {
@@ -9,8 +9,8 @@
     },
     "kyoto": {
       "name": "JR京都線",
-      "status": "delay",
-      "detail": "05:48頃、琵琶湖線内で発生した動物支障の影響で、列車に遅れや運休が出ています。"
+      "status": "normal",
+      "detail": ""
     }
   }
 }
