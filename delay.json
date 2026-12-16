@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-16T14:31:34+09:00",
+  "updated_at": "2026-12-16T15:17:52+09:00",
   "source": "Yahoo!路線情報 運行情報",
   "lines": {
     "kanjo": {
       "name": "大阪環状線",
-      "status": "delay",
-      "detail": "車両点検の影響で、列車に遅れや運休が出ています。"
+      "status": "normal",
+      "detail": ""
     },
     "kyoto": {
       "name": "JR京都線",
