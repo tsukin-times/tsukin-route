@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-18T07:51:14+09:00",
+  "updated_at": "2026-12-18T08:24:04+09:00",
   "source": "Yahoo!路線情報 運行情報",
   "lines": {
     "kanjo": {
@@ -9,8 +9,8 @@
     },
     "kyoto": {
       "name": "JR京都線",
-      "status": "normal",
-      "detail": ""
+      "status": "delay",
+      "detail": "07:44頃、茨木駅での車両点検の影響で、列車に遅れや運休が出ています。"
     }
   }
 }
