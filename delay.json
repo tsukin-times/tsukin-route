@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-19T17:45:59+09:00",
+  "updated_at": "2026-12-19T18:19:10+09:00",
   "source": "Yahoo!路線情報 運行情報",
   "lines": {
     "kanjo": {
@@ -9,8 +9,8 @@
     },
     "kyoto": {
       "name": "JR京都線",
-      "status": "delay",
-      "detail": "16:00頃、JR神戸線内での救護活動の影響で、一部列車に遅れや運休が出ています。"
+      "status": "normal",
+      "detail": ""
     }
   }
 }
