@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-21T12:26:32+09:00",
+  "updated_at": "2026-12-21T13:24:41+09:00",
   "source": "Yahoo!路線情報 運行情報",
   "lines": {
     "kanjo": {
@@ -9,8 +9,8 @@
     },
     "kyoto": {
       "name": "JR京都線",
-      "status": "delay",
-      "detail": "10:15頃、JR神戸線内で発生した踏切支障の影響で、一部列車に遅れが出ています。"
+      "status": "normal",
+      "detail": ""
     }
   }
 }
