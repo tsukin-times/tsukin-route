@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-24T19:43:37+09:00",
+  "updated_at": "2026-12-24T20:29:52+09:00",
   "source": "Yahoo!路線情報 運行情報",
   "lines": {
     "kanjo": {
       "name": "大阪環状線",
-      "status": "normal",
-      "detail": ""
+      "status": "delay",
+      "detail": "19:40頃、寺田町駅での安全確認の影響で、一部列車に遅れや運休が出ています。"
     },
     "kyoto": {
       "name": "JR京都線",
