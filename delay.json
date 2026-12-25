@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-26T01:46:13+09:00",
+  "updated_at": "2026-12-26T02:24:41+09:00",
   "source": "Yahoo!路線情報 運行情報",
   "lines": {
     "kanjo": {
       "name": "大阪環状線",
-      "status": "delay",
-      "detail": "20:51頃、学研都市線内で発生した人身事故の影響で、一部列車に遅れや運休が出ています。"
+      "status": "normal",
+      "detail": ""
     },
     "kyoto": {
       "name": "JR京都線",
