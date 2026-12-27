@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-27T16:29:28+09:00",
+  "updated_at": "2026-12-27T17:15:53+09:00",
   "source": "Yahoo!路線情報 運行情報",
   "lines": {
     "kanjo": {
       "name": "大阪環状線",
-      "status": "delay",
-      "detail": "15:16頃、今宮駅で発生した線路支障の影響で、一部列車に遅れや運休が出ています。"
+      "status": "normal",
+      "detail": ""
     },
     "kyoto": {
       "name": "JR京都線",
