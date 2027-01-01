@@ -1,11 +1,11 @@
 {
-  "updated_at": "2027-01-01T18:28:01+09:00",
+  "updated_at": "2027-01-01T19:18:33+09:00",
   "source": "Yahoo!路線情報 運行情報",
   "lines": {
     "kanjo": {
       "name": "大阪環状線",
-      "status": "normal",
-      "detail": ""
+      "status": "delay",
+      "detail": "18:40頃、西九条駅で発生した架線支障の影響で、列車に遅れや運休が出ています。"
     },
     "kyoto": {
       "name": "JR京都線",
