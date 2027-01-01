@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-02T06:59:11+09:00",
+  "updated_at": "2027-01-02T07:31:23+09:00",
   "source": "Yahoo!路線情報 運行情報",
   "lines": {
     "kanjo": {
@@ -9,8 +9,8 @@
     },
     "kyoto": {
       "name": "JR京都線",
-      "status": "delay",
-      "detail": "04:39頃、JR神戸線内での線路内点検の影響で、一部列車に遅れや運休が出ています。"
+      "status": "normal",
+      "detail": ""
     }
   }
 }
