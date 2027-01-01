@@ -1,11 +1,11 @@
 {
-  "updated_at": "2027-01-01T12:28:21+09:00",
+  "updated_at": "2027-01-01T13:28:03+09:00",
   "source": "Yahoo!路線情報 運行情報",
   "lines": {
     "kanjo": {
       "name": "大阪環状線",
-      "status": "normal",
-      "detail": ""
+      "status": "delay",
+      "detail": "12:34頃、天王寺駅で発生した架線支障の影響で、一部列車に遅れや運休が出ています。"
     },
     "kyoto": {
       "name": "JR京都線",
